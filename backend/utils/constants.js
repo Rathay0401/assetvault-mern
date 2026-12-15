@@ -33,10 +33,20 @@ const ACTIVITY_TYPES = [
     'Maintenance Completed',
     'Retired'
 ];
-
+const ASSET_SORT_FIELDS = Object.freeze([
+    'createdAt',
+    'updatedAt',
+    'name',
+    'assetTag',
+    'category',
+    'status',
+    'purchaseCost',
+    'purchaseDate'
+]);
 module.exports = {
     ASSET_CATEGORIES,
     ASSET_STATUSES,
     ASSET_CONDITIONS,
-    ACTIVITY_TYPES
+    ACTIVITY_TYPES,
+    ASSET_SORT_FIELDS
 };

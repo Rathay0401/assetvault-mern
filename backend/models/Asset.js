@@ -206,7 +206,7 @@ async function transitionAsset(
             }
         },
         {
-            new: true,
+            returnDocument: 'after',
             runValidators: true
         }
     );

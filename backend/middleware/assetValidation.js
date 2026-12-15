@@ -4,7 +4,8 @@ const { body, param, query, validationResult } =
 const {
     ASSET_CATEGORIES,
     ASSET_STATUSES,
-    ASSET_CONDITIONS
+    ASSET_CONDITIONS,
+    ASSET_SORT_FIELDS
 } = require('../utils/constants');
 
 const validateRequest = (req, res, next) => {
@@ -34,8 +35,29 @@ const validateAssetId = [
 const assetFields = [
     body('manufacturer').optional().isString().trim().isLength({ max: 100 }),
     body('serialNumber').optional().isString().trim().isLength({ max: 100 }),
-    body('purchaseDate').optional({ values: 'null' }).isISO8601(),
-    body('purchaseCost').optional().isFloat({ min: 0 }).toFloat(),
+    body('purchaseDate')
+    .optional({ values: 'null' })
+    .customSanitizer(value =>
+        typeof value === 'string' && value.trim() === ''
+            ? null
+            : value
+    )
+    .if((value) => value !== null)
+    .isISO8601()
+    .withMessage('Invalid purchase date'),
+
+body('purchaseCost')
+    .optional()
+    .customSanitizer(value =>
+        value === null ||
+        (typeof value === 'string' && value.trim() === '')
+            ? 0
+            : value
+    )
+    .isFloat({ min: 0 })
+    .withMessage('Purchase cost must be non-negative')
+    .bail()
+    .toFloat(),
     body('condition').optional().isIn(ASSET_CONDITIONS),
     body('department').optional().isString().trim().isLength({ max: 100 }),
     body('location').optional().isString().trim().isLength({ max: 150 }),
@@ -59,12 +81,15 @@ const rejectProtectedFields = (req, res, next) => {
     );
 
     if (invalidFields.length) {
-        return res.status(400).json({
-            success: false,
-            message: 'Protected fields cannot be modified directly',
-            fields: invalidFields
-        });
-    }
+    return res.status(400).json({
+        success: false,
+        message: 'Protected fields cannot be modified directly',
+        errors: invalidFields.map(field => ({
+            field,
+            message: 'Protected fields cannot be modified directly'
+        }))
+    });
+}
 
     next();
 };
@@ -146,8 +171,8 @@ const validateAssetQuery = [
         .optional().isInt({ min: 1, max: 100 }).toInt(),
 
     query('sortBy')
-        .optional()
-        .isIn(['name', 'assetTag', 'createdAt', 'purchaseCost']),
+    .optional()
+    .isIn(ASSET_SORT_FIELDS),
 
     query('sortOrder')
         .optional().isIn(['asc', 'desc']),

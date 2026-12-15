@@ -1,4 +1,10 @@
 const Asset = require('../models/Asset');
+const {
+    ASSET_SORT_FIELDS,
+    ASSET_STATUSES,
+    ASSET_CATEGORIES,
+    ASSET_CONDITIONS
+} = require('../utils/constants');
 
 const editableFields = [
     'assetTag',
@@ -110,20 +116,9 @@ const getAssets = async (req, res) => {
         ];
     }
 
-    const allowedSortFields = [
-        'createdAt',
-        'updatedAt',
-        'name',
-        'assetTag',
-        'category',
-        'status',
-        'purchaseCost',
-        'purchaseDate'
-    ];
-
-    const sortField = allowedSortFields.includes(sortBy)
-        ? sortBy
-        : 'createdAt';
+    const sortField = ASSET_SORT_FIELDS.includes(sortBy)
+    ? sortBy
+    : 'createdAt';
 
     const direction = sortOrder === 'asc' ? 1 : -1;
 
@@ -360,16 +355,31 @@ const getDashboardStats = async (req, res) => {
         }
     ]);
 
-    const statusCounts = {
-        Available: 0,
-        Allocated: 0,
-        Maintenance: 0,
-        Retired: 0
-    };
+    const normalizeCounts = (values, groups) => {
+    const counts = Object.fromEntries(
+        values.map(value => [value, 0])
+    );
 
-    for (const item of result.byStatus) {
-        statusCounts[item._id] = item.count;
+    for (const item of groups) {
+        if (Object.prototype.hasOwnProperty.call(counts, item._id)) {
+            counts[item._id] = item.count;
+        }
     }
+
+    return counts;
+};
+
+const statusCounts = normalizeCounts(
+    ASSET_STATUSES, result.byStatus
+);
+
+const categoryCounts = normalizeCounts(
+    ASSET_CATEGORIES, result.byCategory
+);
+
+const conditionCounts = normalizeCounts(
+    ASSET_CONDITIONS, result.byCondition
+);
 
     return res.status(200).json({
         success: true,
@@ -380,9 +390,9 @@ const getDashboardStats = async (req, res) => {
             allocatedAssets: statusCounts.Allocated,
             maintenanceAssets: statusCounts.Maintenance,
             retiredAssets: statusCounts.Retired,
-            byStatus: statusCounts,
-            byCategory: result.byCategory,
-            byCondition: result.byCondition
+           byStatus: statusCounts,
+byCategory: categoryCounts,
+byCondition: conditionCounts
         }
     });
 };

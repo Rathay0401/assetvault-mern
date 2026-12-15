@@ -1,7 +1,15 @@
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+
+const assetRoutes = require('./routes/assetRoutes');
+
+const {
+    notFound,
+    errorHandler
+} = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -36,24 +44,13 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+// Asset management REST API
+app.use('/api/assets', assetRoutes);
+
 // Unknown route handler
-app.use((req, res) => {
-    res.status(404).json({
-        success: false,
-        message: 'API endpoint not found'
-    });
-});
+app.use(notFound);
 
-// Global error handler
-app.use((err, req, res, next) => {
-    console.error(err.message);
-
-    res.status(err.status || 500).json({
-        success: false,
-        message: err.status === 400
-            ? 'Invalid request'
-            : 'Internal server error'
-    });
-});
+// Centralized error handler
+app.use(errorHandler);
 
 module.exports = app;
