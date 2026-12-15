@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+﻿import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   ShieldCheck, LayoutDashboard, Package,
@@ -96,8 +96,28 @@ export default function AppLayout() {
         </header>
 
         <main className="mx-auto max-w-screen-2xl p-5 lg:p-8">
-          <Outlet />
-        </main>
+  <Suspense
+    fallback={
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-96 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
+      >
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+
+        <p className="mt-4 text-sm font-semibold text-slate-700">
+          Loading workspace
+        </p>
+
+        <p className="mt-1 text-xs text-slate-500">
+          Preparing your asset management view...
+        </p>
+      </div>
+    }
+  >
+    <Outlet />
+  </Suspense>
+</main>
       </div>
     </div>
   )
