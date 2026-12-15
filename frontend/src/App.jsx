@@ -1,18 +1,39 @@
-﻿import { ShieldCheck } from 'lucide-react'
+﻿import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { Construction } from 'lucide-react'
+import { Toaster } from 'react-hot-toast'
+import AppLayout from './components/layout/AppLayout'
+import Dashboard from './pages/Dashboard'
+
+function PendingPage({ title }) {
+  return (
+    <div className="flex min-h-96 flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="rounded-2xl bg-indigo-50 p-4 text-indigo-600">
+        <Construction size={32} />
+      </div>
+      <h2 className="mt-5 text-2xl font-bold">{title}</h2>
+      <p className="mt-2 text-sm text-slate-500">
+        This module will be available in the next development phase.
+      </p>
+      <Link to="/" className="mt-6 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white">
+        Back to Dashboard
+      </Link>
+    </div>
+  )
+}
 
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 text-white">
-          <ShieldCheck size={34} />
-        </div>
-        <h1 className="text-3xl font-bold text-slate-900">AssetVault</h1>
-        <p className="mt-2 text-slate-500">IT Asset Inventory & Lifecycle Management</p>
-        <div className="mt-6 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
-          Frontend foundation initialized
-        </div>
-      </section>
-    </main>
+    <BrowserRouter>
+      <Toaster position="top-right" />
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="assets" element={<PendingPage title="Asset Inventory" />} />
+          <Route path="assets/new" element={<PendingPage title="Add Asset" />} />
+          <Route path="activity" element={<PendingPage title="Activity History" />} />
+          <Route path="*" element={<PendingPage title="Page Not Found" />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }

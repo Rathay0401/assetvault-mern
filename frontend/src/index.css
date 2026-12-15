@@ -1,7 +1,7 @@
 ﻿@import "tailwindcss";
 
 :root {
-  font-family: Inter, "Segoe UI", sans-serif;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #0f172a;
   background: #f1f5f9;
   font-synthesis: none;
@@ -16,11 +16,7 @@ body {
   min-height: 100vh;
 }
 
-button, input, select, textarea {
-  font: inherit;
-}
-
-button:not(:disabled) {
+button {
   cursor: pointer;
 }
 
@@ -28,11 +24,8 @@ button:disabled {
   cursor: not-allowed;
 }
 
-:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 2px solid #6366f1;
   outline-offset: 3px;
-}
-
-#root {
-  min-height: 100vh;
 }
