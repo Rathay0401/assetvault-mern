@@ -3,6 +3,7 @@ import { Construction } from 'lucide-react'
 import { Toaster } from 'react-hot-toast'
 import AppLayout from './components/layout/AppLayout'
 import Dashboard from './pages/Dashboard'
+import AssetInventory from './pages/AssetInventory'
 
 function PendingPage({ title }) {
   return (
@@ -28,7 +29,7 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Dashboard />} />
-          <Route path="assets" element={<PendingPage title="Asset Inventory" />} />
+          <Route path="assets" element={<AssetInventory />} />
           <Route path="assets/new" element={<PendingPage title="Add Asset" />} />
           <Route path="activity" element={<PendingPage title="Activity History" />} />
           <Route path="*" element={<PendingPage title="Page Not Found" />} />
@@ -37,3 +38,4 @@ export default function App() {
     </BrowserRouter>
   )
 }
+
