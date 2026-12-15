@@ -127,10 +127,195 @@ const assetSchema = new mongoose.Schema({
     }
 
 }, {
-    timestamps: true
+    timestamps: true,
+optimisticConcurrency: true
 });
 
 assetSchema.index({ status: 1, category: 1 });
 assetSchema.index({ createdAt: -1 });
+const LIFECYCLE_TRANSITIONS = Object.freeze({
+    Available: Object.freeze(['Allocated', 'Maintenance', 'Retired']),
+    Allocated: Object.freeze(['Available', 'Maintenance']),
+    Maintenance: Object.freeze(['Available', 'Retired']),
+    Retired: Object.freeze([])
+});
+
+assetSchema.statics.createAsset = async function (data) {
+    const protectedFields = [
+        'status',
+        'assignedTo',
+        'allocatedAt',
+        'history',
+        '__v',
+        '_id',
+        'createdAt',
+        'updatedAt'
+    ];
+
+    for (const field of protectedFields) {
+        if (Object.prototype.hasOwnProperty.call(data, field)) {
+            const error = new Error(`${field} cannot be supplied directly`);
+            error.statusCode = 400;
+            throw error;
+        }
+    }
+
+    return this.create({
+        ...data,
+        status: 'Available',
+        assignedTo: '',
+        allocatedAt: null,
+        history: [{
+            action: 'Created',
+            description: 'Asset registered in AssetVault',
+            timestamp: new Date()
+        }]
+    });
+};
+
+async function transitionAsset(
+    Model,
+    id,
+    allowedStatuses,
+    nextStatus,
+    changes,
+    action,
+    description
+) {
+    const validStatuses = allowedStatuses.filter(status =>
+        LIFECYCLE_TRANSITIONS[status]?.includes(nextStatus)
+    );
+
+    const asset = await Model.findOneAndUpdate(
+        {
+            _id: id,
+            status: { $in: validStatuses }
+        },
+        {
+            $set: {
+                ...changes,
+                status: nextStatus
+            },
+            $inc: { __v: 1 },
+            $push: {
+                history: {
+                    action,
+                    description,
+                    timestamp: new Date()
+                }
+            }
+        },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+
+    if (!asset) {
+        const exists = await Model.exists({ _id: id });
+
+        const error = new Error(
+            exists
+                ? 'Invalid asset lifecycle transition'
+                : 'Asset not found'
+        );
+
+        error.statusCode = exists ? 409 : 404;
+        throw error;
+    }
+
+    return asset;
+}
+
+assetSchema.statics.allocateAsset = async function (
+    id,
+    assignedTo
+) {
+    if (
+        typeof assignedTo !== 'string' ||
+        !assignedTo.trim() ||
+        assignedTo.trim().length > 100
+    ) {
+        const error = new Error('Valid assignee is required');
+        error.statusCode = 400;
+        throw error;
+    }
+
+    return transitionAsset(
+        this,
+        id,
+        ['Available'],
+        'Allocated',
+        {
+            assignedTo: assignedTo.trim(),
+            allocatedAt: new Date()
+        },
+        'Allocated',
+        `Asset allocated to ${assignedTo.trim()}`
+    );
+};
+
+assetSchema.statics.returnAsset = async function (id) {
+    return transitionAsset(
+        this,
+        id,
+        ['Allocated'],
+        'Available',
+        {
+            assignedTo: '',
+            allocatedAt: null
+        },
+        'Returned',
+        'Asset returned to inventory'
+    );
+};
+
+assetSchema.statics.startMaintenance = async function (id) {
+    return transitionAsset(
+        this,
+        id,
+        ['Available', 'Allocated'],
+        'Maintenance',
+        {
+            assignedTo: '',
+            allocatedAt: null
+        },
+        'Maintenance Started',
+        'Asset sent for maintenance'
+    );
+};
+
+assetSchema.statics.completeMaintenance = async function (id) {
+    return transitionAsset(
+        this,
+        id,
+        ['Maintenance'],
+        'Available',
+        {
+            assignedTo: '',
+            allocatedAt: null
+        },
+        'Maintenance Completed',
+        'Asset maintenance completed'
+    );
+};
+
+assetSchema.statics.retireAsset = async function (id) {
+    return transitionAsset(
+        this,
+        id,
+        ['Available', 'Maintenance'],
+        'Retired',
+        {
+            assignedTo: '',
+            allocatedAt: null
+        },
+        'Retired',
+        'Asset permanently retired'
+    );
+};
+
+assetSchema.statics.LIFECYCLE_TRANSITIONS =
+    LIFECYCLE_TRANSITIONS;
 
 module.exports = mongoose.model('Asset', assetSchema);
