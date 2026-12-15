@@ -7,6 +7,7 @@ import AssetInventory from './pages/AssetInventory'
 import AddAsset from './pages/AddAsset'
 import EditAsset from './pages/EditAsset'
 import AssetDetails from './pages/AssetDetails'
+import ActivityHistory from './pages/ActivityHistory'
 
 function PendingPage({ title }) {
   return (
@@ -36,7 +37,7 @@ export default function App() {
           <Route path="assets/new" element={<AddAsset />} />
           <Route path="assets/:id/edit" element={<EditAsset />} />
 <Route path="assets/:id" element={<AssetDetails />} />
-          <Route path="activity" element={<PendingPage title="Activity History" />} />
+          <Route path="activity" element={<ActivityHistory />} />
           <Route path="*" element={<PendingPage title="Page Not Found" />} />
         </Route>
       </Routes>

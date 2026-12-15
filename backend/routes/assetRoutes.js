@@ -19,6 +19,12 @@ router.get(
     '/stats',
     controller.getDashboardStats
 );
+// Global activity history
+
+router.get(
+    '/activity',
+    controller.getGlobalActivity
+);
 
 // Asset collection routes
 

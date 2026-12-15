@@ -397,6 +397,121 @@ byCondition: conditionCounts
     });
 };
 
+
+// GLOBAL ACTIVITY HISTORY
+
+const getGlobalActivity = async (req, res) => {
+    const page = Math.max(
+        1,
+        parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+        100,
+        Math.max(1, parseInt(req.query.limit, 10) || 10)
+    );
+
+    const { search, action } = req.query;
+
+    const allowedActions = [
+        'Created',
+        'Updated',
+        'Allocated',
+        'Returned',
+        'Maintenance Started',
+        'Maintenance Completed',
+        'Retired'
+    ];
+
+    const filter = {};
+
+    if (action) {
+        if (!allowedActions.includes(action)) {
+            throw createError('Invalid activity type', 400);
+        }
+
+        filter['history.action'] = action;
+    }
+
+    if (search) {
+        const escaped = String(search).slice(0, 100).replace(
+            /[.*+?^${}()|[\]\\]/g,
+            '\\$&'
+        );
+
+        const pattern = new RegExp(escaped, 'i');
+
+        filter.$or = [
+            { assetTag: pattern },
+            { name: pattern },
+            { 'history.action': pattern },
+            { 'history.description': pattern }
+        ];
+    }
+
+    const [result] = await Asset.aggregate([
+        {
+            $unwind: {
+                path: '$history',
+                includeArrayIndex: 'eventIndex'
+            }
+        },
+        { $match: filter },
+        {
+            $facet: {
+                events: [
+                    {
+                        $sort: {
+                            'history.timestamp': -1,
+                            _id: -1,
+                            eventIndex: -1
+                        }
+                    },
+                    { $skip: (page - 1) * limit },
+                    { $limit: limit },
+                    {
+                        $project: {
+                            _id: 0,
+                            assetId: '$_id',
+                            assetTag: 1,
+                            assetName: '$name',
+                            assetStatus: '$status',
+                            eventIndex: 1,
+                            action: '$history.action',
+                            description: '$history.description',
+                            timestamp: '$history.timestamp'
+                        }
+                    }
+                ],
+                count: [
+                    { $count: 'total' }
+                ],
+                assets: [
+                    { $group: { _id: '$_id' } },
+                    { $count: 'total' }
+                ]
+            }
+        }
+    ]);
+
+    const total = result.count[0]?.total || 0;
+
+    return res.status(200).json({
+        success: true,
+        data: result.events,
+        summary: {
+            totalEvents: total,
+            assetsTracked: result.assets[0]?.total || 0
+        },
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit)
+        }
+    });
+};
+
 module.exports = {
     createAsset,
     getAssets,
@@ -408,6 +523,7 @@ module.exports = {
     startMaintenance,
     completeMaintenance,
     retireAsset,
-    getAssetHistory,
-    getDashboardStats
+   getAssetHistory,
+getGlobalActivity,
+getDashboardStats
 };

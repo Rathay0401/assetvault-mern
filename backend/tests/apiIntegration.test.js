@@ -463,3 +463,161 @@ test('Dashboard breakdowns use consistent zero-filled objects', async () => {
     assert.equal(stats.byCategory.Monitor, 0);
     assert.equal(stats.byCondition.New, 1);
 });
+
+// GLOBAL ACTIVITY HISTORY INTEGRATION TESTS
+
+test('Global activity returns recorded lifecycle events', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity'
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.data.success, true);
+    assert.equal(result.data.data.length, 7);
+    assert.equal(result.data.summary.totalEvents, 7);
+    assert.equal(result.data.summary.assetsTracked, 1);
+});
+
+test('Global activity events are ordered newest first', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity'
+    );
+
+    assert.equal(result.status, 200);
+
+    const events = result.data.data;
+
+    assert.equal(events.length, 7);
+    assert.equal(events[0].action, 'Retired');
+    assert.equal(events[events.length - 1].action, 'Created');
+
+    for (let i = 1; i < events.length; i++) {
+        assert.ok(
+            new Date(events[i - 1].timestamp).getTime() >=
+            new Date(events[i].timestamp).getTime()
+        );
+    }
+});
+
+test('Global activity includes asset reference information', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity'
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.data.data.length, 7);
+
+    for (const event of result.data.data) {
+        assert.equal(event.assetId, assetId);
+        assert.equal(event.assetTag, 'AV-INT-001');
+        assert.equal(event.assetName, 'Integration Test Laptop');
+        assert.ok(event.action);
+        assert.ok(event.description);
+        assert.ok(event.timestamp);
+        assert.ok(Number.isInteger(event.eventIndex));
+    }
+});
+
+test('Global activity supports asset tag search', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity?search=AV-INT-001'
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.data.summary.totalEvents, 7);
+    assert.equal(result.data.summary.assetsTracked, 1);
+
+    assert.ok(
+        result.data.data.every(
+            event => event.assetTag === 'AV-INT-001'
+        )
+    );
+});
+
+test('Global activity supports activity type filtering', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity?action=Retired'
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.data.data.length, 1);
+    assert.equal(result.data.data[0].action, 'Retired');
+    assert.equal(result.data.summary.totalEvents, 1);
+});
+
+test('Global activity supports combined search and filtering', async () => {
+    const result = await request(
+        'GET',
+        '/api/assets/activity?search=AV-INT-001&action=Allocated'
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.data.data.length, 1);
+    assert.equal(result.data.data[0].action, 'Allocated');
+    assert.equal(result.data.data[0].assetTag, 'AV-INT-001');
+    assert.equal(result.data.summary.assetsTracked, 1);
+});
+
+test('Global activity pagination returns distinct records', async () => {
+    const first = await request(
+        'GET', '/api/assets/activity?page=1&limit=3'
+    );
+
+    const second = await request(
+        'GET', '/api/assets/activity?page=2&limit=3'
+    );
+
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+
+    assert.equal(first.data.data.length, 3);
+    assert.equal(second.data.data.length, 3);
+
+    assert.equal(first.data.pagination.total, 7);
+    assert.equal(first.data.pagination.totalPages, 3);
+    assert.equal(second.data.pagination.page, 2);
+
+    const firstKeys = new Set(
+        first.data.data.map(
+            event => `${event.assetId}-${event.eventIndex}`
+        )
+    );
+
+    for (const event of second.data.data) {
+        assert.ok(
+            !firstKeys.has(`${event.assetId}-${event.eventIndex}`)
+        );
+    }
+});
+
+test('Global activity returns an empty result for unmatched search', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity?search=NONEXISTENT-ASSET'
+    );
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.data.data, []);
+    assert.equal(result.data.summary.totalEvents, 0);
+    assert.equal(result.data.summary.assetsTracked, 0);
+    assert.equal(result.data.pagination.totalPages, 0);
+});
+
+test('Global activity rejects invalid activity types', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity?action=InvalidAction'
+    );
+
+    assert.equal(result.status, 400);
+    assert.equal(result.data.success, false);
+});
+
+test('Global activity excludes permanently deleted assets', async () => {
+    const result = await request(
+        'GET', '/api/assets/activity?search=AV-INT-002'
+    );
+
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.data.data, []);
+    assert.equal(result.data.summary.totalEvents, 0);
+    assert.equal(result.data.summary.assetsTracked, 0);
+});

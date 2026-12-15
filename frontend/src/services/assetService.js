@@ -56,8 +56,16 @@ export const assetService = {
     return response.data
   },
 
-  getHistory: async (id) => {
+    getHistory: async (id) => {
     const response = await api.get(`/assets/${id}/history`)
+    return response.data
+  },
+
+  getGlobalActivity: async (params = {}, signal) => {
+    const response = await api.get('/assets/activity', {
+      params,
+      signal,
+    })
     return response.data
   },
 }
