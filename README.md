@@ -1,4 +1,4 @@
-# AssetVault — IT Asset Management
+﻿# AssetVault — IT Asset Management
 
 AssetVault is a MERN application for managing organizational IT equipment from registration through allocation, maintenance and retirement. It replaces scattered inventory records with a searchable inventory, lifecycle rules and a dashboard.
 
@@ -70,10 +70,40 @@ Recorded development results: 123 backend tests passed; frontend lint and produc
 - [Development workflow and deployment](docs/Development_and_Deployment.md)
 
 ## Demonstration
-Add selected, credential-free screenshots to `screenshots/` before submission: dashboard, inventory, registration, lifecycle details, activity history and test results. Update this section with relative image links once the files are copied.
+
+### Dashboard
+![AssetVault Dashboard](screenshots/01_Application/AssetVault_Production_Preview_Dashboard.png)
+
+### Asset Inventory
+![Asset Inventory](screenshots/01_Application/AssetVault_Frontend_Inventory_Live_Data.png)
+
+### Asset Registration
+![Asset Registration](screenshots/01_Application/AssetVault_Filled_Asset_Registration_Form.png)
+
+### Asset Details
+![Asset Details](screenshots/01_Application/AssetVault_Frontend_Asset_Details_Page.png)
+
+### Global Activity History
+![Activity History](screenshots/01_Application/AssetVault_Frontend_Global_Activity_History.png)
+
+### Mobile Responsiveness
+![Mobile Dashboard](screenshots/01_Application/AssetVault_Mobile_Dashboard_Responsiveness.png)
+
+Additional evidence:
+
+- [Application workflows](screenshots/01_Application/)
+- [Code0 development evidence](screenshots/02_Code0_Evidence/)
+- [Testing and debugging](screenshots/03_Testing_and_Debugging/)
 
 ## AI development experience
-Code0 was used during development; see [development notes](docs/Development_and_Deployment.md) for the evidence checklist. Complete the three to five activity records with actual prompts, assistance, independent verification and outcomes before submission. Manual implementation and other AI assistance must not be attributed to Code0.
+
+Code0 was used for backend architecture analysis, CRUD implementation planning, technical refinement and backend quality review.
+
+Implementation decisions were independently checked against source code, Git history, automated tests and manual API verification. Subsequent development was completed manually with additional AI assistance when the Code0 request quota became limited.
+
+See [Code0 development activities](docs/Development_and_Deployment.md#code0-development-activities).
+
 
 ## Limitations
 This is a local assessment application, not an authenticated production service. It has no user authentication or role-based access control. Activity history is embedded in asset documents and is removed when an asset is hard-deleted. Dashboard value is total recorded purchase cost, not depreciated market value. Public source hosting does not imply public API deployment.
+
